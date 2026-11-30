@@ -312,3 +312,103 @@ class LabSystem {
             cout << "No patients registered.\n";
             return;
         }
+
+        int id = number(ask("Patient ID (0 lists all): "));
+        cout << left << setw(6) << "ID" << setw(24) << "NAME"
+             << setw(8) << "AGE" << setw(20) << "CONTACT"
+             << "ADDRESS\n";
+
+        bool found = false;
+        for (auto& p : patients) {
+            if (id == 0 || p.id == id) {
+                cout << left << setw(6) << p.id
+                     << setw(24) << p.name.substr(0, 22)
+                     << setw(8) << p.age
+                     << setw(20) << p.contact.substr(0, 18)
+                     << p.address << '\n';
+                found = true;
+            }
+        }
+        if (!found) cout << "Patient not found.\n";
+    }
+
+    void addTest() {
+        Test t;
+        t.id = nextTest++;
+        t.name = ask("Test name: ");
+        t.dept = number(ask("Department number: "));
+        t.price = money(ask("Price: "));
+        t.sample = ask("Sample type: ");
+        t.hours = number(ask("Turnaround hours: "), 1);
+        tests.push_back(t);
+        cout << "Test ID: " << t.id << '\n';
+    }
+
+    void showTests() {
+        if (tests.empty()) cout << "No tests in catalogue.\n";
+        for (auto& t : tests)
+            cout << t.id << " | " << t.name << " | $" << t.price
+                 << " | " << t.sample << " | " << t.hours << " hours\n";
+    }
+
+    void createRequest() {
+        int patientId = number(ask("Patient ID: "));
+        if (!findId(patients, patientId))
+            throw runtime_error("Patient not found.");
+
+        Request r;
+        r.id = nextRequest++;
+        r.patient = patientId;
+        r.date = ask("Request date: ");
+        r.provider = ask("Referring provider: ");
+        r.status = "Pending";
+
+        showTests();
+        while (true) {
+            int testId = number(ask("Test ID (0 to finish): "));
+            if (testId == 0) break;
+            if (!findId(tests, testId)) throw runtime_error("Test not found.");
+            if (find(r.tests.begin(), r.tests.end(), testId) != r.tests.end())
+                throw runtime_error("Duplicate test in request.");
+            r.tests.push_back(testId);
+        }
+
+        if (r.tests.empty()) throw runtime_error("Request needs at least one test.");
+        requests.push_back(r);
+
+        Payment payment{r.id, 0, 0};
+        for (int id : r.tests) payment.total += findId(tests, id)->price;
+        payments.push_back(payment);
+        cout << "Request ID: " << r.id << "  Charges: $" << payment.total << '\n';
+    }
+
+    void listRequests() {
+        if (requests.empty()) cout << "No requests.\n";
+        for (auto& r : requests)
+            cout << r.id << " | patient " << r.patient << " | " << r.date
+                 << " | " << r.status << " | " << r.tests.size() << " test(s)\n";
+    }
+
+    void collectSamples() {
+        int id = number(ask("Request ID: "));
+        Request* r = findRequest(id);
+        if (!r || r->status == "Cancelled")
+            throw runtime_error("Active request not found.");
+
+        for (int testId : r->tests) {
+            Sample s;
+            s.id = nextSample++;
+            s.request = id;
+            s.test = testId;
+            s.date = ask("Collection date: ");
+            s.time = ask("Collection time: ");
+            s.condition = ask("Condition (Good/Unsatisfactory): ");
+            s.status = "Collected";
+            s.section = "Unassigned";
+            samples.push_back(s);
+            cout << "Sample ID: " << s.id << " for test " << testId << '\n';
+        }
+        r->status = "Collected";
+    }
+
+       
