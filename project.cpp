@@ -411,4 +411,52 @@ class LabSystem {
         r->status = "Collected";
     }
 
+    void updateSampleStatus() {
+        int id = number(ask("Sample ID: "));
+        Sample* s = findSample(id);
+        if (!s) throw runtime_error("Sample not found.");
+
+        cout << "Status: " << s->status << " | condition: "
+             << s->condition << " | section: " << s->section << '\n';
+        cout << "1. Accept\n2. Reject\n3. Assign section\n4. Mark processing\n";
+
+        int choice = number(ask("Choice: "));
+        if (choice == 1 && s->status == "Collected") {
+            s->status = "Accepted";
+            s->condition = "Good";
+        } else if (choice == 2 && s->status == "Collected") {
+            s->status = "Rejected";
+            s->condition = "Unsatisfactory";
+        } else if (choice == 3 && s->status == "Accepted") {
+            s->section = ask("Section: ");
+        } else if (choice == 4 && s->status == "Accepted"
+                   && s->section != "Unassigned") {
+            s->status = "Processing";
+        } else {
+            throw runtime_error("That status change is not allowed.");
+        }
+    }
+
+    void enterResult() {
+        int id = number(ask("Sample ID: "));
+        Sample* s = findSample(id);
+        if (!s || s->status != "Processing")
+            throw runtime_error("Only processing samples can receive results.");
+
+        auto result = find_if(results.begin(), results.end(),
+            [&](auto& item) { return item.sample == id; });
+
+        if (result == results.end()) {
+            results.push_back({id, ask("Result value: "), ask("Unit: "),
+                               ask("Reference information: "), {}});
+        } else {
+            result->history.push_back(result->value + " " + result->unit);
+            result->value = ask("Corrected value: ");
+            result->unit = ask("Unit: ");
+            result->reference = ask("Reference information: ");
+        }
+
+        s->status = "Completed";
+        cout << "Result saved.\n";
+    }
        
