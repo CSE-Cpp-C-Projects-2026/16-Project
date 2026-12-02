@@ -459,4 +459,108 @@ class LabSystem {
         s->status = "Completed";
         cout << "Result saved.\n";
     }
-       
+     
+    void manageReport() {
+        int id = number(ask("Request ID: "));
+        Request* r = findRequest(id);
+        if (!r) throw runtime_error("Request not found.");
+
+        bool complete = true;
+        for (auto& s : samples)
+            if (s.request == id && s.status != "Completed") complete = false;
+        if (!complete) throw runtime_error("All samples must be completed first.");
+
+        auto report = find_if(reports.begin(), reports.end(),
+            [&](auto& item) { return item.request == id; });
+
+        if (report == reports.end()) {
+            reports.push_back({id, ask("Report date: "), "Draft"});
+            report = prev(reports.end());
+        }
+
+        cout << "Report " << id << " - " << report->status
+             << "\nPatient ID: " << r->patient
+             << "\nDate: " << report->date << '\n';
+
+        for (int testId : r->tests) {
+            Test* t = findId(tests, testId);
+            cout << t->name << ": ";
+            for (auto& s : samples) {
+                if (s.request != id || s.test != testId) continue;
+                for (auto& result : results)
+                    if (result.sample == s.id)
+                        cout << result.value << ' ' << result.unit
+                             << " (ref: " << result.reference << ")";
+            }
+            cout << '\n';
+        }
+
+        cout << "1. Verify\n2. Release\n3. Mark collected\n0. Back\n";
+        int choice = number(ask("Choice: "));
+        if (choice == 1 && report->status == "Draft")
+            report->status = "Verified";
+        else if (choice == 2 && report->status == "Verified")
+            report->status = "Released";
+        else if (choice == 3 && report->status == "Released")
+            report->status = "Collected";
+        else if (choice != 0)
+            throw runtime_error("Verify before release; release before collection.");
+    }
+
+    void paymentMenu() {
+        int id = number(ask("Request ID: "));
+        auto payment = find_if(payments.begin(), payments.end(),
+            [&](auto& item) { return item.request == id; });
+        if (payment == payments.end())
+            throw runtime_error("Payment record not found.");
+
+        cout << "Total $" << payment->total << " | paid $" << payment->paid
+             << " | balance $" << payment->total - payment->paid << '\n';
+
+        double amount = money(ask("Payment amount: "));
+        if (amount > payment->total - payment->paid)
+            throw runtime_error("Payment exceeds balance.");
+
+        payment->paid += amount;
+        cout << "Receipt for request " << id << ": $" << amount
+             << " paid; balance $" << payment->total - payment->paid << '\n';
+    }
+
+    void summary() {
+        cout << "Requests: " << requests.size()
+             << " | Patients: " << patients.size()
+             << " | Revenue received: $";
+
+        double revenue = 0;
+        for (auto& payment : payments) revenue += payment.paid;
+        cout << revenue << "\nPending/processing samples:\n";
+
+        bool any = false;
+        for (auto& s : samples) {
+            if (s.status == "Collected" || s.status == "Accepted"
+                || s.status == "Processing") {
+                cout << "Sample " << s.id << " - " << s.status << '\n';
+                any = true;
+            }
+        }
+        if (!any) cout << "None\n";
+
+        cout << "Rejected samples:\n";
+        any = false;
+        for (auto& s : samples) {
+            if (s.status == "Rejected") {
+                cout << "Sample " << s.id << " - request " << s.request << '\n';
+                any = true;
+            }
+        }
+        if (!any) cout << "None\n";
+    }
+
+public:
+    LabSystem() {
+        try {
+            load();
+        } catch (const exception& error) {
+            cerr << "Load warning: " << error.what() << '\n';
+        }
+    }  
