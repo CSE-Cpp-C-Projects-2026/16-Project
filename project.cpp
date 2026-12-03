@@ -564,3 +564,58 @@ public:
             cerr << "Load warning: " << error.what() << '\n';
         }
     }  
+
+    void run() {
+        while (true) {
+            cout << "\n=== MEDICAL LAB MANAGEMENT ===\n"
+                 << "1. Register patient\n"
+                 << "2. Search / display patients\n"
+                 << "3. Add test to catalogue\n"
+                 << "4. Show test catalogue\n"
+                 << "5. Create test request\n"
+                 << "6. View requests\n"
+                 << "7. Collect samples\n"
+                 << "8. Update sample status / section\n"
+                 << "9. Enter or correct result\n"
+                 << "10. Generate / verify / release report\n"
+                 << "11. Make payment / print receipt\n"
+                 << "12. Show laboratory summary\n"
+                 << "13. Save records\n"
+                 << "0. Save and exit\n";
+
+            try {
+                int choice = number(ask("Choice: "));
+                switch (choice) {
+                    case 1: registerPatient(); break;
+                    case 2: showPatients(); break;
+                    case 3: addTest(); break;
+                    case 4: showTests(); break;
+                    case 5: createRequest(); break;
+                    case 6: listRequests(); break;
+                    case 7: collectSamples(); break;
+                    case 8: updateSampleStatus(); break;
+                    case 9: enterResult(); break;
+                    case 10: manageReport(); break;
+                    case 11: paymentMenu(); break;
+                    case 12: summary(); break;
+                    case 13: save(); break;
+                    case 0: save(); return;
+                    default: cout << "Choose a listed option.\n";
+                }
+            } catch (const exception& error) {
+                cout << "Error: " << error.what() << '\n';
+            }
+        }
+    }
+};
+
+int main() {
+    try {
+        LabSystem lab;
+        lab.run();
+    } catch (const exception& error) {
+        cerr << "Fatal error: " << error.what() << '\n';
+        return 1;
+    }
+    return 0;
+}
